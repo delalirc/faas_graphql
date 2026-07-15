@@ -1,0 +1,21 @@
+services:
+  faas-graphql-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - '9000:9000'
+    volumes:
+      - ./app/:/usr/src/app/app
+    networks:
+      - faas
+
+networks:
+  faas:
+    name: faas
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "true"

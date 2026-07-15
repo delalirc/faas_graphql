@@ -1,0 +1,175 @@
+openapi: 3.0.3
+info:
+  title: FAAS GraphQL Example
+  description: |-
+    A simple FAAS-style service demonstrating a GraphQL API (via Strawberry) mounted
+    alongside the standard FAAS health/info/version endpoints. Structured the same
+    way as faas_template (app/config, app/api, app/mapping, app/utils, app/tests),
+    with a new app/graphql module for the GraphQL schema and resolvers.
+  contact:
+    email: dev@retailcapital.co.za
+  version: 0.0.1
+
+tags:
+  - name: health
+    description: Health check and monitoring endpoints
+  - name: graphql
+    description: GraphQL query/mutation endpoint (books example)
+
+paths:
+  /faas-graphql/info:
+    get:
+      summary: Get service information
+      description: Returns basic information about the service including service name, description, and features.
+      operationId: get_service_info
+      x-openapi-router-controller: app.api.endpoints.health_controller
+      tags: [health]
+      responses:
+        '200':
+          description: Successful response with service information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceInfoResponse'
+      x-amazon-apigateway-integration:
+        uri: "arn:aws:apigateway:${aws_region}:lambda:path/2015-03-31/functions/${lambda_function_arn}/invocations"
+        passthroughBehavior: "when_no_match"
+        httpMethod: "POST"
+        timeoutInMillis: ${lambda_identity_timeout}
+        type: "aws_proxy"
+        contentHandling: "CONVERT_TO_TEXT"
+      security:
+      - apiAuth:
+        - "api/admin"
+
+  /faas-graphql/health:
+    get:
+      summary: Health check
+      description: >
+        Returns the health of the service including service name, version (full deployment
+        tag from VERSION env), and status. Always returns 200. ``database`` is always
+        null — this service has no database.
+      operationId: get_service_health
+      x-openapi-router-controller: app.api.endpoints.health_controller
+      tags: [health]
+      responses:
+        '200':
+          description: Service is healthy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+      x-amazon-apigateway-integration:
+        uri: "arn:aws:apigateway:${aws_region}:lambda:path/2015-03-31/functions/${lambda_function_arn}/invocations"
+        passthroughBehavior: "when_no_match"
+        httpMethod: "POST"
+        timeoutInMillis: ${lambda_identity_timeout}
+        type: "aws_proxy"
+        contentHandling: "CONVERT_TO_TEXT"
+      security:
+      - apiAuth:
+        - "api/admin"
+
+  /faas-graphql/openapi:
+    get:
+      summary: Get OpenAPI specification
+      description: Returns this OpenAPI specification.
+      operationId: get_openapi_specification
+      x-openapi-router-controller: app.api.endpoints.health_controller
+      tags: [health]
+      responses:
+        '200':
+          description: OpenAPI specification.
+          content:
+            application/json:
+              schema:
+                type: object
+      x-amazon-apigateway-integration:
+        uri: "arn:aws:apigateway:${aws_region}:lambda:path/2015-03-31/functions/${lambda_function_arn}/invocations"
+        passthroughBehavior: "when_no_match"
+        httpMethod: "POST"
+        timeoutInMillis: ${lambda_identity_timeout}
+        type: "aws_proxy"
+        contentHandling: "CONVERT_TO_TEXT"
+      security:
+      - apiAuth:
+        - "api/admin"
+  
+  /faas-graphql/graphql:
+    post:
+      summary: GraphQL endpoint
+      description: >
+        Single GraphQL endpoint for all queries and mutations (books example).
+        Visit this path in a browser for the interactive GraphiQL IDE.
+      operationId: graphql_query
+      x-openapi-router-controller: app.api.endpoints.v1.graphql_controller
+      tags: [graphql]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+                variables:
+                  type: object
+                operationName:
+                  type: string
+      responses:
+        '200':
+          description: GraphQL response (errors, if any, are reported inside the JSON body per the GraphQL spec).
+          content:
+            application/json:
+              schema:
+                type: object
+      x-amazon-apigateway-integration:
+        uri: "arn:aws:apigateway:${aws_region}:lambda:path/2015-03-31/functions/${lambda_function_arn}/invocations"
+        passthroughBehavior: "when_no_match"
+        httpMethod: "POST"
+        timeoutInMillis: ${lambda_identity_timeout}
+        type: "aws_proxy"
+        contentHandling: "CONVERT_TO_TEXT"
+      security:
+      - apiAuth:
+        - "api/admin"
+
+components:
+  schemas:
+    ServiceInfoResponse:
+      type: object
+      required: [service, description, features]
+      properties:
+        service:
+          type: string
+        description:
+          type: string
+        features:
+          type: array
+          items:
+            type: string
+
+    HealthResponse:
+      type: object
+      properties:
+        service:
+          type: string
+        version:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+        database:
+          type: string
+          nullable: true
+          description: Always null — this service has no database.
+
+    VersionResponse:
+      type: object
+      properties:
+        service:
+          type: string
+        version:
+          type: string

@@ -1,0 +1,14 @@
+services:
+  faas-graphql-test:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    env_file:
+      - test.env
+    networks:
+      - faas
+
+networks:
+  faas:
+    name: faas
+    driver: bridge

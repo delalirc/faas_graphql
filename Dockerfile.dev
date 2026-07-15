@@ -1,0 +1,17 @@
+FROM python:3.13-slim
+
+WORKDIR /usr/src/app
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+COPY pyproject.toml uv.lock /usr/src/app/
+
+RUN uv sync --frozen --group dev --no-install-project
+
+ENV PATH="/usr/src/app/.venv/bin:$PATH"
+ENV PYTHONPATH=/usr/src/app
+
+EXPOSE 9000
+
+COPY entrypoint.sh /usr/src/app/entrypoint.sh
+RUN chmod +x /usr/src/app/entrypoint.sh
+ENTRYPOINT ["/usr/src/app/entrypoint.sh"]
